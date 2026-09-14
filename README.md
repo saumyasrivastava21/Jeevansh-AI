@@ -19,7 +19,7 @@
 
 ---
 
-## ✨ What is Jeevansh AI?
+## ✨ What is Jeevansh AI??
 
 **Jeevansh AI** is a production-grade full-stack healthcare platform that unifies **real-time Computer Vision deep learning**, **agentic LLM clinical report generation** powered by **NVIDIA Nemotron**, **conflict-free doctor appointment booking**, and a **peer-to-peer healthcare community**.
 
