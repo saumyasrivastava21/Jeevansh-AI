@@ -678,7 +678,7 @@ export default function XRayResult() {
                       </div>
                       <div>
                         <span className="font-semibold text-foreground">Architecture:</span>
-                        <p>{finding.modelArchitecture || (report.taskType === "detection" ? "YOLO11" : "MobileNetV3-Large")}</p>
+                        <p>{finding.modelArchitecture || (report.taskType === "detection" ? ((report.aiModel?.includes("v9") || report.aiModel?.includes("Brain")) ? "YOLOv9m" : "YOLO11") : "MobileNetV3-Large")}</p>
                       </div>
                       {finding.prediction && (
                         <div>

@@ -61,7 +61,12 @@ async function generateAndPersistReport(reportId) {
           percentage: d.percentage,
           bbox: d.bbox
         })),
-        modelArchitecture: report.taskType === "classification" ? "MobileNetV3-Large" : "YOLO11",
+        modelArchitecture:
+          report.taskType === "classification"
+            ? "MobileNetV3-Large"
+            : (report.diseaseId === "brain_tumor" || report.disease === "brain-tumor" || (report.aiModel && report.aiModel.includes("v9")))
+            ? "YOLOv9m"
+            : "YOLO11",
         modelName: report.aiModel,
         modelVersion: report.aiModelVersion,
         heatmapImage: report.heatmapImage

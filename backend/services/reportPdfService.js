@@ -64,7 +64,12 @@ function generateReportPdf(report, writeStream) {
   doc.text(statusStr, 200, currentY + 28);
 
   doc.fillColor(textColor).font("Helvetica");
-  doc.text(report.taskType === "detection" && report.aiModel.includes("YOLO") ? "YOLO11" : (report.taskType === "classification" ? "MobileNetV3-Large" : "N/A"), 200, currentY + 46);
+  const archStr = report.taskType === "classification" 
+    ? "MobileNetV3-Large" 
+    : (report.aiModel && (report.aiModel.includes("v9") || report.aiModel.includes("Brain"))) 
+    ? "YOLOv9m" 
+    : "YOLO11";
+  doc.text(archStr, 200, currentY + 46);
   
   const confDisplay = report.confidence !== null && report.confidence !== undefined ? `${report.confidence}%` : "N/A";
   doc.text(confDisplay, 200, currentY + 64);

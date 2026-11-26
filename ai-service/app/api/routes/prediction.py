@@ -137,6 +137,15 @@ async def explain_disease(disease_type: str, image: UploadFile = File(...), clas
     try:
         image_bytes = await image.read()
         
+        if class_idx is None:
+            result = model.predict(image_bytes, explain=True)
+            return {
+                "success": True,
+                "heatmap_image": result.get("heatmap_image"),
+                "gradcam_status": "completed" if result.get("heatmap_image") else "unavailable",
+                "explainability": result.get("explainability")
+            }
+
         if model.task_type == "classification":
             import torch
             from app.utils.gradcam import GradCAM, overlay_heatmap_on_image
@@ -148,21 +157,29 @@ async def explain_disease(disease_type: str, image: UploadFile = File(...), clas
             input_tensor = model.transform(img_rgb).unsqueeze(0).to(DEVICE)
             if PRECISION == "fp16" and "cuda" in DEVICE:
                 input_tensor = input_tensor.half()
-                
-            if class_idx is None:
-                with torch.inference_mode():
-                    output = model.model(input_tensor)
-                    class_idx = output.argmax(dim=1).item()
                     
             target_layer = model.get_gradcam_target_layer()
             gradcam = GradCAM(model.model, target_layer)
             try:
-                heatmap_np = gradcam.generate(input_tensor, class_idx)
-                heatmap_base64 = overlay_heatmap_on_image(img_rgb, heatmap_np, alpha=0.45)
+                method = "layercam" if getattr(model, "disease_id", "") == "pneumonia" else "gradcam"
+                noise_threshold = 0.20 if method == "layercam" else 0.10
+                heatmap_np = gradcam.generate(input_tensor, class_idx=class_idx, method=method, noise_threshold=noise_threshold)
+                if heatmap_np is not None and heatmap_np.max() > 1e-4:
+                    heatmap_base64 = overlay_heatmap_on_image(img_rgb, heatmap_np, alpha=0.45)
+                    status = "completed"
+                else:
+                    heatmap_base64 = None
+                    status = "unavailable"
                 return {
                     "success": True,
                     "heatmap_image": heatmap_base64,
-                    "gradcam_status": "completed"
+                    "gradcam_status": status,
+                    "explainability": {
+                        "type": method,
+                        "method": method,
+                        "available": heatmap_base64 is not None,
+                        "image": heatmap_base64
+                    }
                 }
             except Exception as e_grad:
                 print(f"Grad-CAM explain endpoint failed: {str(e_grad)}")
@@ -179,7 +196,8 @@ async def explain_disease(disease_type: str, image: UploadFile = File(...), clas
             return {
                 "success": True,
                 "heatmap_image": result.get("heatmap_image"),
-                "gradcam_status": "completed"
+                "gradcam_status": "completed" if result.get("heatmap_image") else "unavailable",
+                "explainability": result.get("explainability")
             }
     except Exception as e:
         raise HTTPException(
